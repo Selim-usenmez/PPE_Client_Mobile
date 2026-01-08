@@ -6,6 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		9D33018F2F0C657900159AC7 /* AddressViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D33018E2F0C657700159AC7 /* AddressViewModel.swift */; };
+		9D3301912F0C6B2C00159AC7 /* SocialViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3301902F0C6B2B00159AC7 /* SocialViewModel.swift */; };
+		9D3301932F0C6B4A00159AC7 /* NetworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3301922F0C6B4900159AC7 /* NetworkView.swift */; };
+		9D3301952F0C6EB300159AC7 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3301942F0C6EAD00159AC7 /* Models.swift */; };
+		9D731C062F0C757800495C5E /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D731C052F0C757000495C5E /* DesignSystem.swift */; };
+		9D731C0D2F0C7CE200495C5E /* Match.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D731C0C2F0C7CE200495C5E /* Match.swift */; };
+		9D731C122F0C7E6700495C5E /* Sport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D731C112F0C7E6700495C5E /* Sport.swift */; };
+		9D86ADAD2F0E8F22003D3D7C /* FinishMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADAC2F0E8F21003D3D7C /* FinishMatchView.swift */; };
+		9D86ADAF2F0E94B3003D3D7C /* MatchHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADAE2F0E94B2003D3D7C /* MatchHistoryView.swift */; };
+		9D86ADB12F0E96F0003D3D7C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADB02F0E96EF003D3D7C /* SettingsView.swift */; };
+		9D86ADB32F0E991A003D3D7C /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADB22F0E9917003D3D7C /* ChatView.swift */; };
+		9D86ADB52F0E9D15003D3D7C /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADB42F0E9D14003D3D7C /* SplashScreenView.swift */; };
+		9D86ADB72F0EA62C003D3D7C /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADB62F0EA62A003D3D7C /* HapticManager.swift */; };
+		9D86ADB92F0EACFB003D3D7C /* NotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADB82F0EACF9003D3D7C /* NotificationsView.swift */; };
+		9D86ADBE2F0EB9B1003D3D7C /* SocialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D86ADBD2F0EB9B1003D3D7C /* SocialView.swift */; };
+		9DB150892F0C018300CD951B /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150882F0C017D00CD951B /* SupabaseConfig.swift */; };
+		9DB1508D2F0C049200CD951B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 9DB1508C2F0C049200CD951B /* Supabase */; };
+		9DB1508F2F0C04F500CD951B /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = 9DB1508E2F0C04F500CD951B /* PostgREST */; };
+		9DB150912F0C054500CD951B /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = 9DB150902F0C054500CD951B /* Functions */; };
+		9DB150932F0C054C00CD951B /* Realtime in Frameworks */ = {isa = PBXBuildFile; productRef = 9DB150922F0C054C00CD951B /* Realtime */; };
+		9DB1509A2F0C085D00CD951B /* MatchListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150992F0C085A00CD951B /* MatchListView.swift */; };
+		9DB1509E2F0C08FC00CD951B /* CreateMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB1509D2F0C08FA00CD951B /* CreateMatchView.swift */; };
+		9DB150A02F0C0A2B00CD951B /* MatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB1509F2F0C0A2A00CD951B /* MatchDetailView.swift */; };
+		9DB150A22F0C0CEA00CD951B /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150A12F0C0CE500CD951B /* ProfileView.swift */; };
+		9DB150A42F0C0D6100CD951B /* Joueur.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150A32F0C0D5900CD951B /* Joueur.swift */; };
+		9DB150A62F0C0DB200CD951B /* AuthViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150A52F0C0DB000CD951B /* AuthViewModel.swift */; };
+		9DB150A82F0C0E5F00CD951B /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB150A72F0C0E5D00CD951B /* LoginView.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		9DB1506C2F0BF69300CD951B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -24,14 +54,51 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		9D33018E2F0C657700159AC7 /* AddressViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressViewModel.swift; sourceTree = "<group>"; };
+		9D3301902F0C6B2B00159AC7 /* SocialViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialViewModel.swift; sourceTree = "<group>"; };
+		9D3301922F0C6B4900159AC7 /* NetworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkView.swift; sourceTree = "<group>"; };
+		9D3301942F0C6EAD00159AC7 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		9D731C052F0C757000495C5E /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
+		9D731C0C2F0C7CE200495C5E /* Match.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Match.swift; sourceTree = "<group>"; };
+		9D731C112F0C7E6700495C5E /* Sport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sport.swift; sourceTree = "<group>"; };
+		9D86ADAC2F0E8F21003D3D7C /* FinishMatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishMatchView.swift; sourceTree = "<group>"; };
+		9D86ADAE2F0E94B2003D3D7C /* MatchHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchHistoryView.swift; sourceTree = "<group>"; };
+		9D86ADB02F0E96EF003D3D7C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		9D86ADB22F0E9917003D3D7C /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		9D86ADB42F0E9D14003D3D7C /* SplashScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashScreenView.swift; sourceTree = "<group>"; };
+		9D86ADB62F0EA62A003D3D7C /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
+		9D86ADB82F0EACF9003D3D7C /* NotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsView.swift; sourceTree = "<group>"; };
+		9D86ADBC2F0EB93F003D3D7C /* Untitled.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Untitled.swift; sourceTree = "<group>"; };
+		9D86ADBD2F0EB9B1003D3D7C /* SocialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialView.swift; sourceTree = "<group>"; };
 		9DB1505E2F0BF69100CD951B /* NexusSport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NexusSport.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9DB1506B2F0BF69300CD951B /* NexusSportTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NexusSportTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9DB150752F0BF69300CD951B /* NexusSportUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NexusSportUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9DB150882F0C017D00CD951B /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		9DB150992F0C085A00CD951B /* MatchListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchListView.swift; sourceTree = "<group>"; };
+		9DB1509D2F0C08FA00CD951B /* CreateMatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateMatchView.swift; sourceTree = "<group>"; };
+		9DB1509F2F0C0A2A00CD951B /* MatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchDetailView.swift; sourceTree = "<group>"; };
+		9DB150A12F0C0CE500CD951B /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		9DB150A32F0C0D5900CD951B /* Joueur.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Joueur.swift; sourceTree = "<group>"; };
+		9DB150A52F0C0DB000CD951B /* AuthViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViewModel.swift; sourceTree = "<group>"; };
+		9DB150A72F0C0E5D00CD951B /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		9DB150AA2F0C115100CD951B /* Exceptions for "NexusSport" folder in "NexusSport" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9DB1505D2F0BF69100CD951B /* NexusSport */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		9DB150602F0BF69100CD951B /* NexusSport */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9DB150AA2F0C115100CD951B /* Exceptions for "NexusSport" folder in "NexusSport" target */,
+			);
 			path = NexusSport;
 			sourceTree = "<group>";
 		};
@@ -52,6 +119,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9DB150912F0C054500CD951B /* Functions in Frameworks */,
+				9DB1508F2F0C04F500CD951B /* PostgREST in Frameworks */,
+				9DB1508D2F0C049200CD951B /* Supabase in Frameworks */,
+				9DB150932F0C054C00CD951B /* Realtime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -75,9 +146,34 @@
 		9DB150552F0BF69100CD951B = {
 			isa = PBXGroup;
 			children = (
+				9DB150992F0C085A00CD951B /* MatchListView.swift */,
+				9DB1509D2F0C08FA00CD951B /* CreateMatchView.swift */,
+				9D86ADB42F0E9D14003D3D7C /* SplashScreenView.swift */,
+				9D86ADAC2F0E8F21003D3D7C /* FinishMatchView.swift */,
+				9D86ADB22F0E9917003D3D7C /* ChatView.swift */,
+				9D86ADBC2F0EB93F003D3D7C /* Untitled.swift */,
+				9D86ADB62F0EA62A003D3D7C /* HapticManager.swift */,
+				9D3301902F0C6B2B00159AC7 /* SocialViewModel.swift */,
+				9D86ADBD2F0EB9B1003D3D7C /* SocialView.swift */,
+				9D86ADB82F0EACF9003D3D7C /* NotificationsView.swift */,
+				9D86ADB02F0E96EF003D3D7C /* SettingsView.swift */,
+				9D86ADAE2F0E94B2003D3D7C /* MatchHistoryView.swift */,
+				9D731C0C2F0C7CE200495C5E /* Match.swift */,
+				9D3301942F0C6EAD00159AC7 /* Models.swift */,
+				9D731C052F0C757000495C5E /* DesignSystem.swift */,
+				9D731C112F0C7E6700495C5E /* Sport.swift */,
+				9DB150A72F0C0E5D00CD951B /* LoginView.swift */,
+				9D3301922F0C6B4900159AC7 /* NetworkView.swift */,
+				9DB150A52F0C0DB000CD951B /* AuthViewModel.swift */,
+				9D33018E2F0C657700159AC7 /* AddressViewModel.swift */,
+				9DB150A32F0C0D5900CD951B /* Joueur.swift */,
+				9DB150A12F0C0CE500CD951B /* ProfileView.swift */,
+				9DB1509F2F0C0A2A00CD951B /* MatchDetailView.swift */,
+				9DB150882F0C017D00CD951B /* SupabaseConfig.swift */,
 				9DB150602F0BF69100CD951B /* NexusSport */,
 				9DB1506E2F0BF69300CD951B /* NexusSportTests */,
 				9DB150782F0BF69300CD951B /* NexusSportUITests */,
+				9DB1508B2F0C049200CD951B /* Frameworks */,
 				9DB1505F2F0BF69100CD951B /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +186,13 @@
 				9DB150752F0BF69300CD951B /* NexusSportUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9DB1508B2F0C049200CD951B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -112,6 +215,10 @@
 			);
 			name = NexusSport;
 			packageProductDependencies = (
+				9DB1508C2F0C049200CD951B /* Supabase */,
+				9DB1508E2F0C04F500CD951B /* PostgREST */,
+				9DB150902F0C054500CD951B /* Functions */,
+				9DB150922F0C054C00CD951B /* Realtime */,
 			);
 			productName = NexusSport;
 			productReference = 9DB1505E2F0BF69100CD951B /* NexusSport.app */;
@@ -195,6 +302,9 @@
 			);
 			mainGroup = 9DB150552F0BF69100CD951B;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9DB1505F2F0BF69100CD951B /* Products */;
 			projectDirPath = "";
@@ -236,6 +346,29 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9DB150A22F0C0CEA00CD951B /* ProfileView.swift in Sources */,
+				9D86ADAD2F0E8F22003D3D7C /* FinishMatchView.swift in Sources */,
+				9D3301912F0C6B2C00159AC7 /* SocialViewModel.swift in Sources */,
+				9DB1509A2F0C085D00CD951B /* MatchListView.swift in Sources */,
+				9D86ADB32F0E991A003D3D7C /* ChatView.swift in Sources */,
+				9D3301932F0C6B4A00159AC7 /* NetworkView.swift in Sources */,
+				9D86ADB12F0E96F0003D3D7C /* SettingsView.swift in Sources */,
+				9DB150A02F0C0A2B00CD951B /* MatchDetailView.swift in Sources */,
+				9D86ADAF2F0E94B3003D3D7C /* MatchHistoryView.swift in Sources */,
+				9D731C122F0C7E6700495C5E /* Sport.swift in Sources */,
+				9D33018F2F0C657900159AC7 /* AddressViewModel.swift in Sources */,
+				9DB1509E2F0C08FC00CD951B /* CreateMatchView.swift in Sources */,
+				9D731C062F0C757800495C5E /* DesignSystem.swift in Sources */,
+				9DB150A82F0C0E5F00CD951B /* LoginView.swift in Sources */,
+				9D731C0D2F0C7CE200495C5E /* Match.swift in Sources */,
+				9D86ADB52F0E9D15003D3D7C /* SplashScreenView.swift in Sources */,
+				9DB150A62F0C0DB200CD951B /* AuthViewModel.swift in Sources */,
+				9D86ADB72F0EA62C003D3D7C /* HapticManager.swift in Sources */,
+				9D3301952F0C6EB300159AC7 /* Models.swift in Sources */,
+				9D86ADBE2F0EB9B1003D3D7C /* SocialView.swift in Sources */,
+				9DB150892F0C018300CD951B /* SupabaseConfig.swift in Sources */,
+				9DB150A42F0C0D6100CD951B /* Joueur.swift in Sources */,
+				9D86ADB92F0EACFB003D3D7C /* NotificationsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -395,8 +528,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BB6M7FV687;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NexusSport/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -426,8 +561,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = BB6M7FV687;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NexusSport/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -570,6 +707,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase-community/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9DB1508C2F0C049200CD951B /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		9DB1508E2F0C04F500CD951B /* PostgREST */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = PostgREST;
+		};
+		9DB150902F0C054500CD951B /* Functions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Functions;
+		};
+		9DB150922F0C054C00CD951B /* Realtime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9DB1508A2F0C041F00CD951B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Realtime;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9DB150562F0BF69100CD951B /* Project object */;
 }
