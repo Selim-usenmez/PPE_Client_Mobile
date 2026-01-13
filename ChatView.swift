@@ -120,22 +120,16 @@ struct ChatView: View {
             .padding()
         }
         .navigationTitle("Chat")
-        
-        // --- CORRECTION MAJEURE ICI : Utilisation de .task au lieu de onAppear ---
-        // .task est plus puissant pour gérer l'arrivée depuis une notification
         .task {
-            // 1. On s'assure d'être identifié
             await authVM.checkSession()
-            // 2. On charge les vieux messages
             await load()
-            // 3. On lance le Realtime (écoute des nouveaux messages)
             await subscribe()
         }
         .onDisappear {
             realtimeTask?.cancel()
         }
         
-        // --- SHEET SIGNALEMENT ---
+        // SHEET SIGNALEMENT
         .sheet(item: $messageToReport) { msg in
             NavigationView {
                 Form {
@@ -164,7 +158,6 @@ struct ChatView: View {
     
     // --- 1. CHARGEMENT ---
     func load() async {
-        // Sécurité : si la session n'est pas chargée, on réessaie
         if authVM.currentUser == nil { await authVM.checkSession() }
         
         guard let myId = authVM.currentUser?.id else { return }
@@ -180,7 +173,7 @@ struct ChatView: View {
                 .eq("match_id", value: matchId.uuidString)
                 .order("created_at", ascending: true)
                 .execute().value
-        } catch { print("Erreur load: \(error)") }
+        } catch { print("❌ Erreur load: \(error)") }
     }
     
     // --- 2. TEMPS RÉEL (REALTIME) ---
@@ -193,40 +186,159 @@ struct ChatView: View {
             await channel.subscribe()
             
             for await _ in insertions {
-                // Dès qu'un message arrive (de n'importe qui), on recharge
                 await load()
             }
         }
     }
     
-    // --- 3. ENVOI (CORRIGÉ POUR UPDATE IMMÉDIAT) ---
+    // --- 3. ENVOI AVEC NOTIFICATIONS ENRICHIES ---
+    // --- 3. ENVOI AVEC FORMATAGE "PSEUDO - EVENT / DATE" ---
+    // ✅ VERSION CORRIGÉE ET AVEC LOGS DE DEBUG
+
     func send() {
-        guard let uid = authVM.currentUser?.id, !text.isEmpty else { return }
-        let content = text; text = ""
+        guard let uid = authVM.currentUser?.id, !text.isEmpty else {
+            print("❌ Pas d'user ou text vide")
+            return
+        }
+        let content = text
+        text = ""
         
         Task {
             do {
-                // A. Insérer
+                // A. Insérer le message
+                print("📝 Insertion du message...")
                 try await supabase.database.from("messages")
-                    .insert(MsgIn(match_id: matchId.uuidString, user_id: uid.uuidString, content: content)).execute()
+                    .insert(MsgIn(match_id: matchId.uuidString, user_id: uid.uuidString, content: content))
+                    .execute()
+                print("✅ Message inséré")
                 
-                // B. RECHARGEMENT FORCÉ (C'est ça qui corrige ton bug)
-                // On n'attend pas le realtime, on met à jour tout de suite pour toi.
+                // B. Rechargement immédiat
                 await load()
                 
-                // C. Notifications
-                struct PseudoOnly: Decodable { let pseudo: String }
-                let p: PseudoOnly = try await supabase.database.from("joueurs").select("pseudo").eq("id", value: uid.uuidString).single().execute().value
                 
-                struct PartSimple: Decodable { let id_joueur: UUID }
-                let others: [PartSimple] = try await supabase.database.from("inscriptions").select("id_joueur").eq("id_match", value: matchId.uuidString).neq("id_joueur", value: uid.uuidString).execute().value
+                                struct MatchInfo: Decodable {
+                                    let lieu_nom: String
+                                    let date_heure: String
+                                    let sport: SportDetail?
+                                }
+                                struct SportDetail: Decodable {
+                                    let nom_sport: String
+                                }
+                                
+                                print("🔍 Récupération infos match...")
+                                let matchInfo: MatchInfo = try await supabase.database
+                                    .from("matchs")
+                                    .select("lieu_nom, date_heure, sport:sports(nom_sport)")
+                                    .eq("id", value: matchId.uuidString)
+                                    .single()
+                                    .execute()
+                                    .value
+                                print("✅ Match info: \(matchInfo.lieu_nom)")
+                                
+                                // D. Récupérer le pseudo de l'expéditeur
+                                struct PseudoOnly: Decodable { let pseudo: String }
+                                print("🔍 Récupération pseudo...")
+                                let p: PseudoOnly = try await supabase.database
+                                    .from("joueurs")
+                                    .select("pseudo")
+                                    .eq("id", value: uid.uuidString)
+                                    .single()
+                                    .execute()
+                                    .value
+                                print("✅ Pseudo: \(p.pseudo)")
+                                
+                                // E. Récupérer les autres participants (SANS l'envoyeur)
+                                struct PartSimple: Decodable { let id_joueur: UUID }
+                                print("🔍 Récupération participants...")
+                                let others: [PartSimple] = try await supabase.database
+                                    .from("inscriptions")
+                                    .select("id_joueur")
+                                    .eq("id_match", value: matchId.uuidString)
+                                    .neq("id_joueur", value: uid.uuidString)
+                                    .execute()
+                                    .value
+                                print("✅ Participants trouvés: \(others.count)")
+                                
+                                // Exclure aussi les utilisateurs bloqués
+                                let validOthers = others.filter { !blockedUserIDs.contains($0.id_joueur) }
+                                print("✅ Participants valides (non bloqués): \(validOthers.count)")
+                                
+                                // F. PRÉPARATION DU VISUEL
+                                // 1. Formatage de la date
+                                var dateStr = ""
+                                let dateFormatters = [
+                                    "yyyy-MM-dd'T'HH:mm:ss.SSSZ",  // ISO8601 avec ms
+                                    "yyyy-MM-dd'T'HH:mm:ssZ",       // ISO8601
+                                    "yyyy-MM-dd HH:mm:ss",          // Format simple
+                                    "dd/MM/yyyy HH:mm:ss"           // Format FR
+                                ]
+                                
+                                for formatString in dateFormatters {
+                                    let formatter = DateFormatter()
+                                    formatter.dateFormat = formatString
+                                    formatter.locale = Locale(identifier: "en_US_POSIX")
+                                    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                                    
+                                    if let dateObj = formatter.date(from: matchInfo.date_heure) {
+                                        let printFormatter = DateFormatter()
+                                        printFormatter.dateFormat = "dd/MM"
+                                        dateStr = printFormatter.string(from: dateObj)
+                                        break
+                                    }
+                                }
+                                print("✅ Date formatée: \(dateStr) (raw: \(matchInfo.date_heure))")
+                                
+                                // 2. Création du sous-titre
+                                let matchName = matchInfo.lieu_nom
+                                let sportName = matchInfo.sport?.nom_sport ?? "Sport"
+                                let subtitle = "\(matchName) / \(dateStr)"
                 
-                let validOthers = others.filter { !blockedUserIDs.contains($0.id_joueur) }
-                let notifs = validOthers.map { NotifIn(user_id: $0.id_joueur, type: "chat", title: "Nouveau message", message: "\(p.pseudo): \(content)", related_id: matchId) }
+                print("✅ Subtitle: \(subtitle)")
                 
-                if !notifs.isEmpty { try await supabase.database.from("notifications").insert(notifs).execute() }
+                // 3. Création des notifications
+                print("📤 Création de \(validOthers.count) notifications...")
+                let notifs = validOthers.map {
+                    NotifInEnriched(
+                        user_id: $0.id_joueur,
+                        type: "chat",
+                        title: p.pseudo,
+                        subtitle: subtitle,
+                        message: content,
+                        related_id: matchId,
+                        sender_name: p.pseudo,
+                        match_name: matchName,
+                        sport_name: sportName
+                    )
+                }
                 
-            } catch { print("Erreur envoi: \(error)") }
+                if !notifs.isEmpty {
+                    print("📥 Insertion des \(notifs.count) notifications en base...")
+                    print("🔍 Première notification: \(notifs[0])")
+                    
+                    try await supabase.database
+                        .from("notifications")
+                        .insert(notifs)
+                        .execute()
+                    
+                    print("✅ \(notifs.count) notifications insérées avec succès !")
+                    print("   - Titre: \(p.pseudo)")
+                    print("   - Subtitle: \(subtitle)")
+                    print("   - Message: \(content)")
+                } else {
+                    print("⚠️ Pas de participants pour envoyer des notifs")
+                }
+                
+            } catch {
+                print("❌ Erreur complète:")
+                print("   Type: \(type(of: error))")
+                print("   Message: \(error.localizedDescription)")
+                print("   Full: \(error)")
+                
+                // Afficher plus de détails sur l'erreur Supabase
+                if let decodingError = error as? DecodingError {
+                    print("   Erreur décodage: \(decodingError)")
+                }
+            }
         }
     }
     
@@ -243,7 +355,7 @@ struct ChatView: View {
             }
             messageToReport = nil
             await load()
-        } catch { print("Erreur report: \(error)") }
+        } catch { print("❌ Erreur report: \(error)") }
     }
     
     func unblockUser(userId: UUID) async {
@@ -253,8 +365,33 @@ struct ChatView: View {
     }
     
     // Structures internes
-    struct MsgIn: Encodable { let match_id: String; let user_id: String; let content: String }
-    struct ReportIn: Encodable { let reporter_id: UUID; let reported_id: UUID; let message_id: UUID; let reason: String }
-    struct BlockIn: Encodable { let blocker_id: UUID; let blocked_id: UUID }
-    struct NotifIn: Encodable { let user_id: UUID; let type: String; let title: String; let message: String; let related_id: UUID }
+    struct MsgIn: Encodable {
+        let match_id: String
+        let user_id: String
+        let content: String
+    }
+    
+    struct ReportIn: Encodable {
+        let reporter_id: UUID
+        let reported_id: UUID
+        let message_id: UUID
+        let reason: String
+    }
+    
+    struct BlockIn: Encodable {
+        let blocker_id: UUID
+        let blocked_id: UUID
+    }
+    
+    struct NotifInEnriched: Encodable {
+        let user_id: UUID
+        let type: String
+        let title: String
+        let subtitle: String
+        let message: String
+        let related_id: UUID
+        let sender_name: String
+        let match_name: String
+        let sport_name: String
+    }
 }

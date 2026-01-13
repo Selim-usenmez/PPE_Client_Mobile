@@ -9,9 +9,9 @@ import MapKit
 
 struct MatchDetailView: View {
     let match: Match
-    let sport: Sport
+    let sport: Sport? // Optionnel pour le Deep Linking
     @StateObject var authVM = AuthViewModel()
-    @Environment(\.dismiss) var dismiss // Pour fermer la vue après suppression
+    @Environment(\.dismiss) var dismiss
     
     // --- ÉTATS ---
     @State private var participants: [Participant] = []
@@ -27,219 +27,27 @@ struct MatchDetailView: View {
     @State private var showEditSheet = false
     @State private var showFinishSheet = false
     @State private var isLoadingAction = false
-    
-    // NOUVEAU : État pour l'alerte de suppression
     @State private var showDeleteAlert = false
     
     var body: some View {
         ZStack {
             // Fond
-            Color.nexusLight.edgesIgnoringSafeArea(.all)
+            Color("nexusLight").edgesIgnoringSafeArea(.all)
             
             ScrollView {
                 VStack(spacing: 20) {
                     
-                    // --- CARTE 1 : INFOS, ORGANISATEUR & GPS ---
-                    VStack(alignment: .leading, spacing: 15) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(match.lieu_nom)
-                                    .font(.title2).bold().foregroundColor(.nexusDark)
-                                
-                                // Affichage de l'organisateur
-                                HStack {
-                                    Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
-                                    Text("Organisé par \(organizerPseudo)")
-                                        .font(.caption).foregroundColor(.gray)
-                                }
-                            }
-                            
-                            Spacer()
-                            
-                            // BOUTON GPS
-                            Button(action: openGPS) {
-                                Image(systemName: "location.circle.fill")
-                                    .font(.system(size: 45))
-                                    .foregroundColor(.nexusBlue)
-                                    .shadow(color: .nexusBlue.opacity(0.3), radius: 5)
-                            }
-                        }
-                        
-                        Divider()
-                        
-                        HStack {
-                            Label(match.dateFormatee, systemImage: "calendar")
-                            Spacer()
-                            Text(match.adresse).lineLimit(1)
-                        }
-                        .font(.subheadline).foregroundColor(.gray)
-                        
-                        // Map
-                        Map(coordinateRegion: $region, annotationItems: coord != nil ? [Pin(c: coord!)] : []) { p in
-                            MapMarker(coordinate: p.c, tint: .nexusBlue)
-                        }
-                        .frame(height: 180)
-                        .cornerRadius(15)
-                        .onTapGesture { openGPS() }
-                        
-                    }.nexusCard()
+                    // 1. Infos et Carte
+                    infoCard
                     
-                    // --- CARTE 2 : ACTIONS JOUEUR ---
-                    if match.statut != "termine" {
-                        VStack(spacing: 15) {
-                            if isPart {
-                                // 1. BOUTON CHAT
-                                NavigationLink(destination: ChatView(matchId: match.id)) {
-                                    HStack {
-                                        Image(systemName: "bubble.left.and.bubble.right.fill")
-                                        Text("Discussion d'équipe")
-                                    }
-                                }
-                                .buttonStyle(NexusButtonStyle(color: .nexusBlue))
-                                
-                                // 2. BOUTON SE DÉSISTER
-                                Button(action: { Task { await quit() } }) {
-                                    if isLoadingAction { ProgressView().tint(.white) } else { Text("Se désister") }
-                                }
-                                .buttonStyle(NexusButtonStyle(color: .red.opacity(0.8)))
-                                
-                            } else {
-                                // Bouton Rejoindre
-                                Button(action: { Task { await join() } }) {
-                                    if isLoadingAction { ProgressView().tint(.white) } else { Text("Rejoindre le match") }
-                                }
-                                .buttonStyle(NexusButtonStyle())
-                                .disabled(participants.count >= match.max_participants)
-                            }
-                            
-                            if participants.count >= match.max_participants && !isPart {
-                                Text("⚠️ Match complet").font(.caption).foregroundColor(.orange)
-                            }
-                        }
-                        .padding(.horizontal)
-                    }
+                    // 2. Actions Joueur
+                    actionsCard
                     
-                    // --- CARTE 3 : ACTIONS ORGANISATEUR (ADMIN) ---
-                    if isOrga {
-                        VStack(alignment: .leading, spacing: 15) {
-                            Label("Zone Organisateur", systemImage: "gearshape.fill")
-                                .font(.headline).foregroundColor(.nexusDark)
-                            
-                            Divider()
-                            
-                            // Si match EN COURS
-                            if match.statut != "termine" {
-                                HStack(spacing: 10) {
-                                    Button(action: { showEditSheet = true }) {
-                                        VStack { Image(systemName: "pencil"); Text("Modifier").font(.caption) }
-                                    }.buttonStyle(NexusButtonStyle(color: .gray))
-                                    
-                                    Button(action: { Task { await randomizeTeams() } }) {
-                                        VStack { Image(systemName: "shuffle"); Text("Mélanger").font(.caption) }
-                                    }.buttonStyle(NexusButtonStyle(color: .orange))
-                                }
-                                
-                                // BOUTON TERMINER (OUVRE LA SHEET)
-                                Button(action: { showFinishSheet = true }) {
-                                    HStack {
-                                        Image(systemName: "flag.checkered")
-                                        Text("Saisir le score & Terminer")
-                                    }
-                                }
-                                .buttonStyle(NexusButtonStyle(color: .green))
-                                .padding(.top, 5)
-                                
-                                // --- BOUTON ANNULER (SÉCURISÉ) ---
-                                Button(role: .destructive, action: { showDeleteAlert = true }) {
-                                    Label("Annuler l'événement", systemImage: "trash")
-                                        .foregroundColor(.red).font(.caption)
-                                        .frame(maxWidth: .infinity, alignment: .center)
-                                        .padding(.top, 5)
-                                }
-                                // La pop-up de confirmation
-                                .alert("Annuler l'événement ?", isPresented: $showDeleteAlert) {
-                                    Button("Non, garder", role: .cancel) { }
-                                    Button("Oui, supprimer", role: .destructive) {
-                                        Task {
-                                            await deleteMatch()
-                                            dismiss() // On ferme la page après suppression
-                                        }
-                                    }
-                                } message: {
-                                    Text("Êtes-vous sûr ? Cette action est irréversible et supprimera le match pour tous les participants.")
-                                }
-                                
-                            } else {
-                                // Si match TERMINÉ
-                                VStack(alignment: .center, spacing: 5) {
-                                    Text("✅ Ce match est terminé").font(.headline).foregroundColor(.green)
-                                    Text("Score final : \(match.score_a ?? 0) - \(match.score_b ?? 0)")
-                                        .font(.title3).bold().foregroundColor(.nexusDark)
-                                }
-                                .frame(maxWidth: .infinity)
-                            }
-                            
-                        }.nexusCard()
-                    } else if match.statut == "termine" {
-                        // Affichage pour les joueurs normaux si terminé
-                        VStack(spacing: 5) {
-                            Text("🏁 Match Terminé").font(.headline).foregroundColor(.gray)
-                            Text("Score : \(match.score_a ?? 0) - \(match.score_b ?? 0)")
-                                .font(.title2).bold().foregroundColor(.nexusDark)
-                        }.nexusCard()
-                    }
+                    // 3. Actions Admin
+                    adminCard
                     
-                    // --- CARTE 4 : ÉQUIPES ---
-                    VStack(alignment: .leading, spacing: 15) {
-                        HStack {
-                            Text("Joueurs").font(.headline).foregroundColor(.nexusDark)
-                            Spacer()
-                            Text("\(participants.count) / \(match.max_participants)")
-                                .font(.subheadline).bold().foregroundColor(.nexusBlue)
-                        }
-                        
-                        Divider()
-                        
-                        HStack(alignment: .top, spacing: 15) {
-                            TeamColumn(
-                                title: "Équipe A",
-                                color: .nexusBlue,
-                                players: participants.filter{$0.equipe == 1},
-                                onJoin: { Task { await setTeam(1) } },
-                                isUserPart: isPart,
-                                isTermine: match.statut == "termine"
-                            )
-                            
-                            Divider()
-                            
-                            TeamColumn(
-                                title: "Équipe B",
-                                color: .orange,
-                                players: participants.filter{$0.equipe == 2},
-                                onJoin: { Task { await setTeam(2) } },
-                                isUserPart: isPart,
-                                isTermine: match.statut == "termine"
-                            )
-                        }
-                        
-                        let waiting = participants.filter { $0.equipe == 0 || $0.equipe == nil }
-                        if !waiting.isEmpty {
-                            Divider()
-                            Text("En attente :").font(.caption).foregroundColor(.gray)
-                            ForEach(waiting) { p in
-                                HStack {
-                                    Text(p.pseudo).font(.subheadline)
-                                    Spacer()
-                                    if isOrga && match.statut != "termine" {
-                                        Button("A") { Task { await assignPlayer(p.id_joueur, team: 1) } }
-                                            .font(.caption).bold().padding(5).background(Color.nexusBlue.opacity(0.2)).cornerRadius(5)
-                                        Button("B") { Task { await assignPlayer(p.id_joueur, team: 2) } }
-                                            .font(.caption).bold().padding(5).background(Color.orange.opacity(0.2)).cornerRadius(5)
-                                    }
-                                }
-                            }
-                        }
-                    }.nexusCard()
+                    // 4. Liste des équipes
+                    teamsCard
                     
                     Spacer().frame(height: 50)
                 }
@@ -252,26 +60,271 @@ struct MatchDetailView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if isPart {
                     NavigationLink(destination: ChatView(matchId: match.id)) {
-                        Image(systemName: "message.fill").foregroundColor(.nexusBlue)
+                        Image(systemName: "message.fill").foregroundColor(.blue)
                     }
                 }
             }
         }
         .onAppear { Task { await load() } }
-        // SHEET ÉDITION
+        
+        // --- C'EST ICI LA CORRECTION ---
         .sheet(isPresented: $showEditSheet) {
-            CreateMatchView(sport: sport, matchToEdit: match)
+            // On utilise "?? Sport(...)" pour fournir une valeur par défaut si sport est nil
+            CreateMatchView(sport: sport ?? Sport(id: 0, nom_sport: "Inconnu"), matchToEdit: match)
         }
+        
         .onChange(of: showEditSheet) { isPresented in
             if !isPresented { Task { await load() } }
         }
-        // SHEET FIN DE MATCH
         .sheet(isPresented: $showFinishSheet) {
             FinishMatchView(match: match)
         }
         .onChange(of: showFinishSheet) { isPresented in
             if !isPresented { Task { await load() } }
         }
+    }
+    
+    // MARK: - SOUS-VUES
+    
+    // 1. Carte d'infos
+    var infoCard: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(match.lieu_nom)
+                        .font(.title2).bold().foregroundColor(.primary)
+                    
+                    HStack {
+                        Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                        Text("Organisé par \(organizerPseudo)")
+                            .font(.caption).foregroundColor(.gray)
+                    }
+                }
+                Spacer()
+                Button(action: openGPS) {
+                    Image(systemName: "location.circle.fill")
+                        .font(.system(size: 45))
+                        .foregroundColor(.blue)
+                        .shadow(color: .blue.opacity(0.3), radius: 5)
+                }
+            }
+            
+            Divider()
+            
+            HStack {
+                Label(match.dateFormatee, systemImage: "calendar")
+                Spacer()
+                Text(match.adresse).lineLimit(1)
+            }
+            .font(.subheadline).foregroundColor(.gray)
+            
+            Map(coordinateRegion: $region, annotationItems: coord != nil ? [Pin(c: coord!)] : []) { p in
+                MapMarker(coordinate: p.c, tint: .blue)
+            }
+            .frame(height: 180)
+            .cornerRadius(15)
+            .onTapGesture { openGPS() }
+            
+        }
+        .padding()
+        .background(Color.white)
+        .cornerRadius(15)
+        .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
+    }
+    
+    // 2. Carte Actions Joueurs
+    @ViewBuilder
+    var actionsCard: some View {
+        if match.statut != "termine" {
+            VStack(spacing: 15) {
+                if isPart {
+                    NavigationLink(destination: ChatView(matchId: match.id)) {
+                        HStack {
+                            Image(systemName: "bubble.left.and.bubble.right.fill")
+                            Text("Discussion d'équipe")
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(10)
+                    }
+                    
+                    Button(action: { Task { await quit() } }) {
+                        if isLoadingAction { ProgressView().tint(.white) } else { Text("Se désister") }
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.red.opacity(0.8))
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+                    
+                } else {
+                    Button(action: { Task { await join() } }) {
+                        if isLoadingAction { ProgressView().tint(.white) } else { Text("Rejoindre le match") }
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.blue)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+                    .disabled(participants.count >= match.max_participants)
+                }
+                
+                if participants.count >= match.max_participants && !isPart {
+                    Text("⚠️ Match complet").font(.caption).foregroundColor(.orange)
+                }
+            }
+            .padding()
+            .background(Color.white)
+            .cornerRadius(15)
+            .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
+        } else {
+            VStack(spacing: 5) {
+                Text("🏁 Match Terminé").font(.headline).foregroundColor(.gray)
+                Text("Score : \(match.score_a ?? 0) - \(match.score_b ?? 0)")
+                    .font(.title2).bold().foregroundColor(.primary)
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+            .background(Color.white)
+            .cornerRadius(15)
+            .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
+        }
+    }
+    
+    // 3. Carte Admin
+    @ViewBuilder
+    var adminCard: some View {
+        if isOrga {
+            VStack(alignment: .leading, spacing: 15) {
+                Label("Zone Organisateur", systemImage: "gearshape.fill")
+                    .font(.headline).foregroundColor(.primary)
+                
+                Divider()
+                
+                if match.statut != "termine" {
+                    HStack(spacing: 10) {
+                        Button(action: { showEditSheet = true }) {
+                            VStack { Image(systemName: "pencil"); Text("Modifier").font(.caption) }
+                                .padding(10)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.gray.opacity(0.2))
+                                .cornerRadius(8)
+                        }
+                        
+                        Button(action: { Task { await randomizeTeams() } }) {
+                            VStack { Image(systemName: "shuffle"); Text("Mélanger").font(.caption) }
+                                .padding(10)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.orange.opacity(0.2))
+                                .foregroundColor(.orange)
+                                .cornerRadius(8)
+                        }
+                    }
+                    
+                    Button(action: { showFinishSheet = true }) {
+                        HStack {
+                            Image(systemName: "flag.checkered")
+                            Text("Saisir le score & Terminer")
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.green)
+                        .foregroundColor(.white)
+                        .cornerRadius(10)
+                    }
+                    
+                    Button(role: .destructive, action: { showDeleteAlert = true }) {
+                        Label("Annuler l'événement", systemImage: "trash")
+                            .foregroundColor(.red).font(.caption)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 5)
+                    }
+                    .alert("Annuler l'événement ?", isPresented: $showDeleteAlert) {
+                        Button("Non, garder", role: .cancel) { }
+                        Button("Oui, supprimer", role: .destructive) {
+                            Task {
+                                await deleteMatch()
+                                dismiss()
+                            }
+                        }
+                    } message: {
+                        Text("Êtes-vous sûr ? Cette action est irréversible.")
+                    }
+                    
+                } else {
+                    VStack(alignment: .center, spacing: 5) {
+                        Text("✅ Ce match est terminé").font(.headline).foregroundColor(.green)
+                        Text("Score final : \(match.score_a ?? 0) - \(match.score_b ?? 0)")
+                            .font(.title3).bold().foregroundColor(.primary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding()
+            .background(Color.white)
+            .cornerRadius(15)
+            .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
+        }
+    }
+    
+    // 4. Carte Équipes
+    var teamsCard: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                Text("Joueurs").font(.headline).foregroundColor(.primary)
+                Spacer()
+                Text("\(participants.count) / \(match.max_participants)")
+                    .font(.subheadline).bold().foregroundColor(.blue)
+            }
+            
+            Divider()
+            
+            HStack(alignment: .top, spacing: 15) {
+                TeamColumn(
+                    title: "Équipe A",
+                    color: .blue,
+                    players: participants.filter{$0.equipe == 1},
+                    onJoin: { Task { await setTeam(1) } },
+                    isUserPart: isPart,
+                    isTermine: match.statut == "termine"
+                )
+                
+                Divider()
+                
+                TeamColumn(
+                    title: "Équipe B",
+                    color: .orange,
+                    players: participants.filter{$0.equipe == 2},
+                    onJoin: { Task { await setTeam(2) } },
+                    isUserPart: isPart,
+                    isTermine: match.statut == "termine"
+                )
+            }
+            
+            let waiting = participants.filter { $0.equipe == 0 || $0.equipe == nil }
+            if !waiting.isEmpty {
+                Divider()
+                Text("En attente :").font(.caption).foregroundColor(.gray)
+                ForEach(waiting) { p in
+                    HStack {
+                        Text(p.pseudo).font(.subheadline)
+                        Spacer()
+                        if isOrga && match.statut != "termine" {
+                            Button("A") { Task { await assignPlayer(p.id_joueur, team: 1) } }
+                                .font(.caption).bold().padding(5).background(Color.blue.opacity(0.2)).cornerRadius(5)
+                            Button("B") { Task { await assignPlayer(p.id_joueur, team: 2) } }
+                                .font(.caption).bold().padding(5).background(Color.orange.opacity(0.2)).cornerRadius(5)
+                        }
+                    }
+                }
+            }
+        }
+        .padding()
+        .background(Color.white)
+        .cornerRadius(15)
+        .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
     }
     
     // --- COLONNE D'ÉQUIPE ---
@@ -287,7 +340,6 @@ struct MatchDetailView: View {
                     Text(p.pseudo).font(.subheadline).lineLimit(1)
                 }
             }
-            // On ne peut plus rejoindre/changer si le match est fini
             if isUserPart && !isTermine && !players.contains(where: { $0.id_joueur == authVM.currentUser?.id }) {
                 Button("Rejoindre", action: onJoin)
                     .font(.caption).padding(6)

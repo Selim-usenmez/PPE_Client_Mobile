@@ -4,8 +4,12 @@
 //
 
 import SwiftUI
+import Supabase
 
 struct ContentView: View {
+    // On a plus besoin du navManager ici pour le deep link,
+    // car c'est MainEntryView qui gère tout maintenant.
+    
     // Initialisation simple des sports
     let sports = [
         Sport(id: 1, nom_sport: "Football"),
@@ -17,7 +21,7 @@ struct ContentView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color("nexusLight").edgesIgnoringSafeArea(.all) // Assure-toi d'avoir cette couleur ou utilise Color.gray.opacity(0.1)
+                Color("nexusLight").edgesIgnoringSafeArea(.all)
                 
                 ScrollView {
                     VStack(alignment: .leading) {
@@ -29,10 +33,8 @@ struct ContentView: View {
                         
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
                             ForEach(sports) { sport in
-                                // Navigation vers la liste des matchs de ce sport
                                 NavigationLink(destination: MatchListView(sport: sport)) {
                                     VStack(spacing: 15) {
-                                        // Icône dynamique
                                         Image(systemName: iconePour(sport.nom_sport))
                                             .font(.system(size: 40))
                                             .foregroundColor(.blue)
@@ -60,7 +62,6 @@ struct ContentView: View {
         }
     }
     
-    // Helper pour l'icône
     func iconePour(_ nom: String) -> String {
         switch nom {
         case "Football": return "sportscourt"
