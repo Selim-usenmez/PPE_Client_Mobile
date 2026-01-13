@@ -44,8 +44,7 @@ class AuthViewModel: ObservableObject {
         errorMessage = nil
         
         do {
-            // CORRECTION 1 : On formate correctement le JSON pour Supabase
-            // On utilise .string(pseudo) pour satisfaire le type AnyJSON
+            // On envoie le pseudo dans les métadonnées pour le Trigger SQL
             let metadata: [String: AnyJSON] = ["pseudo": .string(pseudo)]
             
             let authResponse = try await supabase.auth.signUp(
@@ -78,7 +77,6 @@ class AuthViewModel: ObservableObject {
     // --- UPDATE PROFILE ---
     func updateProfile(id: UUID, pseudo: String, niveau: String) async {
         do {
-            // CORRECTION 2 : Utilisation de la structure renommée pour éviter les conflits
             let updateData = AuthProfileUpdate(pseudo: pseudo, niveau: niveau)
             
             try await supabase.database
@@ -100,6 +98,7 @@ class AuthViewModel: ObservableObject {
         
         guard let imageData = image.jpegData(compressionQuality: 0.5) else { return }
         
+        // Timestamp pour éviter le cache
         let timestamp = Int(Date().timeIntervalSince1970)
         let fileName = "\(userId.uuidString)_\(timestamp).jpg"
         
@@ -120,7 +119,7 @@ class AuthViewModel: ObservableObject {
             
             let urlString = publicURL.absoluteString
             
-            // 3. Update Database (Utilisation de la structure renommée)
+            // 3. Update Database
             let imageUpdate = AuthProfileImageUpdate(avatar_url: urlString)
             
             try await supabase.database
@@ -139,31 +138,45 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // --- SIGN OUT ---
+    // --- SIGN OUT SÉCURISÉ ---
+    // Supprime le token avant de déconnecter pour ne plus recevoir de notifs
     func signOut() async {
         do {
+            // 1. Suppression du token de notification dans la BDD
+            if let userId = currentUser?.id {
+                try? await supabase.database
+                    .from("user_tokens")
+                    .delete()
+                    .eq("user_id", value: userId.uuidString)
+                    .execute()
+                print("🧹 Token de notification supprimé (Clean logout).")
+            }
+
+            // 2. Déconnexion Supabase
             try await supabase.auth.signOut()
-            self.currentUser = nil
+            
+            // 3. Mise à jour locale
+            await MainActor.run {
+                self.currentUser = nil
+            }
+            
         } catch {
             print("Erreur déconnexion : \(error)")
         }
     }
     
     // --- DELETE ACCOUNT ---
-    // Dans AuthViewModel.swift
-
+    // Utilise la fonction RPC sécurisée qui nettoie tout (matchs, amis, etc.)
     func deleteAccount() async {
         isLoading = true
         do {
-            // 1. Appel au serveur pour tout détruire
+            // 1. Appel serveur
             try await supabase.database.rpc("delete_user").execute()
-            
             print("✅ Compte supprimé côté serveur.")
 
-            // 2. Nettoyage local immédiat (Force la déconnexion dans l'app)
+            // 2. Nettoyage local
             try? await supabase.auth.signOut()
             
-            // 3. Mise à jour de l'UI (sur le MainActor)
             await MainActor.run {
                 self.currentUser = nil
             }
@@ -171,17 +184,12 @@ class AuthViewModel: ObservableObject {
         } catch {
             print("🚨 Erreur suppression : \(error)")
             self.errorMessage = "Erreur lors de la suppression."
-            
-           
         }
         isLoading = false
     }
 }
 
-// --- STRUCTURES RENOMMÉES ---
-// J'ai ajouté "Auth" devant pour qu'elles ne rentrent pas en conflit
-// avec celles qui existent déjà ailleurs dans ton projet.
-
+// --- STRUCTURES INTERNES ---
 struct AuthProfileUpdate: Encodable {
     let pseudo: String
     let niveau: String

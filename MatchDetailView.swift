@@ -9,7 +9,7 @@ import MapKit
 
 struct MatchDetailView: View {
     let match: Match
-    let sport: Sport? // Optionnel pour le Deep Linking
+    let sport: Sport?
     @StateObject var authVM = AuthViewModel()
     @Environment(\.dismiss) var dismiss
     
@@ -29,10 +29,13 @@ struct MatchDetailView: View {
     @State private var isLoadingAction = false
     @State private var showDeleteAlert = false
     
+    // Alerte pour la file d'attente
+    @State private var showWaitlistAlert = false
+    
     var body: some View {
         ZStack {
-            // Fond
-            Color("nexusLight").edgesIgnoringSafeArea(.all)
+            // CORRECTION ICI : On utilise une couleur système standard pour éviter le crash
+            Color(uiColor: .systemGroupedBackground).edgesIgnoringSafeArea(.all)
             
             ScrollView {
                 VStack(spacing: 20) {
@@ -67,12 +70,10 @@ struct MatchDetailView: View {
         }
         .onAppear { Task { await load() } }
         
-        // --- C'EST ICI LA CORRECTION ---
+        // Sheets
         .sheet(isPresented: $showEditSheet) {
-            // On utilise "?? Sport(...)" pour fournir une valeur par défaut si sport est nil
             CreateMatchView(sport: sport ?? Sport(id: 0, nom_sport: "Inconnu"), matchToEdit: match)
         }
-        
         .onChange(of: showEditSheet) { isPresented in
             if !isPresented { Task { await load() } }
         }
@@ -81,6 +82,13 @@ struct MatchDetailView: View {
         }
         .onChange(of: showFinishSheet) { isPresented in
             if !isPresented { Task { await load() } }
+        }
+        
+        // --- ALERTE LISTE D'ATTENTE ---
+        .alert("Match Complet", isPresented: $showWaitlistAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Le match est plein. Vous avez été placé sur la liste d'attente. Vous serez notifié si une place se libère.")
         }
     }
     
@@ -168,11 +176,11 @@ struct MatchDetailView: View {
                     .background(Color.blue)
                     .foregroundColor(.white)
                     .cornerRadius(10)
-                    .disabled(participants.count >= match.max_participants)
                 }
                 
-                if participants.count >= match.max_participants && !isPart {
-                    Text("⚠️ Match complet").font(.caption).foregroundColor(.orange)
+                // Indicateur si complet (uniquement pour ceux qui ne sont pas inscrits)
+                if participants.filter({ $0.statut == "titulaire" }).count >= match.max_participants && !isPart {
+                    Text("⚠️ Match complet - Inscription en liste d'attente").font(.caption).foregroundColor(.orange)
                 }
             }
             .padding()
@@ -275,17 +283,20 @@ struct MatchDetailView: View {
             HStack {
                 Text("Joueurs").font(.headline).foregroundColor(.primary)
                 Spacer()
-                Text("\(participants.count) / \(match.max_participants)")
+                // On compte uniquement les TITULAIRES pour l'affichage X / Max
+                let titulairesCount = participants.filter { $0.statut == "titulaire" }.count
+                Text("\(titulairesCount) / \(match.max_participants)")
                     .font(.subheadline).bold().foregroundColor(.blue)
             }
             
             Divider()
             
             HStack(alignment: .top, spacing: 15) {
+                // On affiche dans les colonnes uniquement les TITULAIRES
                 TeamColumn(
                     title: "Équipe A",
                     color: .blue,
-                    players: participants.filter{$0.equipe == 1},
+                    players: participants.filter{$0.equipe == 1 && $0.statut == "titulaire"},
                     onJoin: { Task { await setTeam(1) } },
                     isUserPart: isPart,
                     isTermine: match.statut == "termine"
@@ -296,27 +307,37 @@ struct MatchDetailView: View {
                 TeamColumn(
                     title: "Équipe B",
                     color: .orange,
-                    players: participants.filter{$0.equipe == 2},
+                    players: participants.filter{$0.equipe == 2 && $0.statut == "titulaire"},
                     onJoin: { Task { await setTeam(2) } },
                     isUserPart: isPart,
                     isTermine: match.statut == "termine"
                 )
             }
             
-            let waiting = participants.filter { $0.equipe == 0 || $0.equipe == nil }
-            if !waiting.isEmpty {
+            // --- SECTION TITULAIRES SANS ÉQUIPE ---
+            let titulairesSansEquipe = participants.filter { ($0.equipe == 0 || $0.equipe == nil) && $0.statut == "titulaire" }
+            if !titulairesSansEquipe.isEmpty {
                 Divider()
-                Text("En attente :").font(.caption).foregroundColor(.gray)
-                ForEach(waiting) { p in
+                Text("Joueurs à placer :").font(.caption).foregroundColor(.gray)
+                ForEach(titulairesSansEquipe) { p in
+                    playerRow(p)
+                }
+            }
+            
+            // --- SECTION LISTE D'ATTENTE ---
+            let waitingList = participants.filter { $0.statut == "attente" }
+            if !waitingList.isEmpty {
+                Divider()
+                HStack {
+                    Image(systemName: "hourglass")
+                    Text("Liste d'attente :")
+                }
+                .font(.caption).foregroundColor(.orange).bold()
+                
+                ForEach(waitingList) { p in
                     HStack {
-                        Text(p.pseudo).font(.subheadline)
+                        Text(p.pseudo).font(.subheadline).italic().foregroundColor(.gray)
                         Spacer()
-                        if isOrga && match.statut != "termine" {
-                            Button("A") { Task { await assignPlayer(p.id_joueur, team: 1) } }
-                                .font(.caption).bold().padding(5).background(Color.blue.opacity(0.2)).cornerRadius(5)
-                            Button("B") { Task { await assignPlayer(p.id_joueur, team: 2) } }
-                                .font(.caption).bold().padding(5).background(Color.orange.opacity(0.2)).cornerRadius(5)
-                        }
                     }
                 }
             }
@@ -325,6 +346,20 @@ struct MatchDetailView: View {
         .background(Color.white)
         .cornerRadius(15)
         .shadow(color: .black.opacity(0.05), radius: 5, x: 0, y: 2)
+    }
+    
+    // Vue ligne joueur (pour éviter la répétition)
+    func playerRow(_ p: Participant) -> some View {
+        HStack {
+            Text(p.pseudo).font(.subheadline)
+            Spacer()
+            if isOrga && match.statut != "termine" {
+                Button("A") { Task { await assignPlayer(p.id_joueur, team: 1) } }
+                    .font(.caption).bold().padding(5).background(Color.blue.opacity(0.2)).cornerRadius(5)
+                Button("B") { Task { await assignPlayer(p.id_joueur, team: 2) } }
+                    .font(.caption).bold().padding(5).background(Color.orange.opacity(0.2)).cornerRadius(5)
+            }
+        }
     }
     
     // --- COLONNE D'ÉQUIPE ---
@@ -352,16 +387,70 @@ struct MatchDetailView: View {
     // --- LOGIQUE ---
     struct Pin: Identifiable { let id = UUID(); let c: CLLocationCoordinate2D }
     
+    // 1. REJOINDRE
+    func join() async {
+        isLoadingAction = true
+        guard let userId = authVM.currentUser?.id else { return }
+        
+        do {
+            let status: String = try await supabase.database
+                .rpc("rejoindre_match", params: [
+                    "p_match_id": match.id.uuidString,
+                    "p_user_id": userId.uuidString
+                ])
+                .execute()
+                .value
+            
+            print("✅ Inscription réussie. Statut : \(status)")
+            
+            if status == "attente" {
+                showWaitlistAlert = true
+            }
+            
+            await load()
+            
+        } catch {
+            print("❌ Erreur inscription : \(error)")
+        }
+        isLoadingAction = false
+    }
+    
+    // 2. QUITTER
+    func quit() async {
+        isLoadingAction = true
+        guard let userId = authVM.currentUser?.id else { return }
+        
+        do {
+            try await supabase.database
+                .from("inscriptions")
+                .delete()
+                .eq("id_match", value: match.id.uuidString)
+                .eq("id_joueur", value: userId.uuidString)
+                .execute()
+            
+            print("✅ Désinscription effectuée.")
+            await load()
+            
+        } catch {
+            print("❌ Erreur désinscription : \(error)")
+        }
+        isLoadingAction = false
+    }
+    
     func load() async {
         await authVM.checkSession()
         guard let uid = authVM.currentUser?.id else { return }
         isOrga = (match.id_organisateur == uid)
         do {
+            // CORRECTION IMPORTANTE : On inclut 'created_at' dans le tri pour que le First-In-First-Out fonctionne
             participants = try await supabase.database.from("inscriptions")
-                .select("id, id_joueur, statut, equipe, joueurs!inner(pseudo)")
+                .select("id, id_joueur, statut, equipe, created_at, joueurs!inner(pseudo)")
                 .eq("id_match", value: match.id)
+                .order("created_at", ascending: true) // Important pour la file d'attente
                 .execute().value
+            
             isPart = participants.contains { $0.id_joueur == uid }
+            
             if let orgaId = match.id_organisateur {
                 let profile: UserProfile = try await supabase.database.from("joueurs").select().eq("id", value: orgaId).single().execute().value
                 self.organizerPseudo = profile.pseudo ?? "Inconnu"
@@ -380,18 +469,6 @@ struct MatchDetailView: View {
         if let url = URL(string: "http://maps.apple.com/?q=\(addressEncoded)") { UIApplication.shared.open(url) }
     }
     
-    func join() async {
-        isLoadingAction = true; guard let uid = authVM.currentUser?.id else { return }
-        try? await supabase.database.from("inscriptions").insert(InscriptionParams(id_match: match.id.uuidString, id_joueur: uid.uuidString, statut: "titulaire")).execute()
-        await load(); isLoadingAction = false
-    }
-    
-    func quit() async {
-        isLoadingAction = true; guard let uid = authVM.currentUser?.id else { return }
-        try? await supabase.database.from("inscriptions").delete().eq("id_match", value: match.id).eq("id_joueur", value: uid).execute()
-        await load(); isLoadingAction = false
-    }
-    
     func setTeam(_ t: Int) async {
         guard let uid = authVM.currentUser?.id else { return }
         try? await supabase.database.from("inscriptions").update(["equipe": t]).eq("id_match", value: match.id).eq("id_joueur", value: uid).execute()
@@ -408,11 +485,14 @@ struct MatchDetailView: View {
     }
     
     func randomizeTeams() async {
-        guard isOrga, !participants.isEmpty else { return }
-        let shuffled = participants.shuffled()
+        let titulaires = participants.filter { $0.statut == "titulaire" }
+        guard isOrga, !titulaires.isEmpty else { return }
+        
+        let shuffled = titulaires.shuffled()
         let mid = shuffled.count / 2
         let teamA = shuffled[0..<mid]
         let teamB = shuffled[mid..<shuffled.count]
+        
         for p in teamA { try? await supabase.database.from("inscriptions").update(["equipe": 1]).eq("id", value: p.id).execute() }
         for p in teamB { try? await supabase.database.from("inscriptions").update(["equipe": 2]).eq("id", value: p.id).execute() }
         await load()
