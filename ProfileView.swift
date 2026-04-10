@@ -87,17 +87,31 @@ struct ProfileView: View {
                     
                     Spacer()
                     
-                    // --- BOUTON HISTORIQUE ---
-                    NavigationLink(destination: MatchHistoryView()) {
-                        HStack {
-                            Image(systemName: "clock.arrow.circlepath").foregroundColor(.blue)
-                            Text("Historique des matchs").foregroundColor(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundColor(.gray)
+                    // --- BOUTONS NAVIGATION ---
+                    VStack(spacing: 10) {
+                        NavigationLink(destination: ConversationsListView()) {
+                            HStack {
+                                Image(systemName: "paperplane.fill").foregroundColor(.purple)
+                                Text("Messages privés").foregroundColor(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Color(.systemGray6))
+                            .cornerRadius(10)
                         }
-                        .padding()
-                        .background(Color(.systemGray6))
-                        .cornerRadius(10)
+                        
+                        NavigationLink(destination: MatchHistoryView()) {
+                            HStack {
+                                Image(systemName: "clock.arrow.circlepath").foregroundColor(.blue)
+                                Text("Historique des matchs").foregroundColor(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Color(.systemGray6))
+                            .cornerRadius(10)
+                        }
                     }
                     .padding(.horizontal)
                     
@@ -167,7 +181,7 @@ struct ProfileView: View {
         isLoading = true
         guard let userId = authVM.currentUser?.id else { isLoading = false; return }
         do {
-            self.profile = try await supabase.database.from("joueurs")
+            self.profile = try await supabase.from("joueurs")
                 .select().eq("id", value: userId).single().execute().value
         } catch {
             print("Erreur profil : \(error)")
@@ -183,7 +197,7 @@ struct ProfileView: View {
         struct ReportIn: Encodable { let reporter_id: UUID; let reported_id: UUID; let reason: String }
         
         do {
-            try await supabase.database.from("signalements")
+            try await supabase.from("signalements")
                 .insert(ReportIn(reporter_id: myId, reported_id: targetId, reason: "Signalement profil"))
                 .execute()
             showReportAlert = true
@@ -197,7 +211,7 @@ struct ProfileView: View {
         struct BlockIn: Encodable { let blocker_id: UUID; let blocked_id: UUID }
         
         do {
-            try await supabase.database.from("bloques")
+            try await supabase.from("bloques")
                 .insert(BlockIn(blocker_id: myId, blocked_id: targetId))
                 .execute()
             showBlockAlert = true
@@ -212,10 +226,31 @@ struct FriendsListView: View {
     @ObservedObject var socialVM: SocialViewModel
     var body: some View {
         List(socialVM.myFriends) { friend in
-            HStack {
-                Text(friend.pseudo)
-                Spacer()
-                Text(friend.niveau ?? "").font(.caption).foregroundColor(.gray)
+            NavigationLink(destination: UserProfileView(userId: friend.id)) {
+                HStack(spacing: 12) {
+                    if let urlString = friend.avatar_url, let url = URL(string: urlString) {
+                        AsyncImage(url: url) { phase in
+                            if let img = phase.image {
+                                img.resizable().scaledToFill()
+                            } else {
+                                Color.gray.opacity(0.3)
+                            }
+                        }
+                        .frame(width: 40, height: 40)
+                        .clipShape(Circle())
+                    } else {
+                        Image(systemName: "person.circle.fill")
+                            .resizable()
+                            .frame(width: 40, height: 40)
+                            .foregroundColor(.gray)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(friend.pseudo).font(.subheadline).bold()
+                        Text(friend.niveau ?? "Non classé").font(.caption).foregroundColor(.gray)
+                    }
+                    Spacer()
+                }
             }
         }
         .navigationTitle("Mes Amis")

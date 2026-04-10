@@ -63,7 +63,7 @@ struct MatchHistoryView: View {
         
         do {
             // 1. Inscriptions
-            let inscriptions: [InscriptionSimple] = try await supabase.database.from("inscriptions")
+            let inscriptions: [InscriptionSimple] = try await supabase.from("inscriptions")
                 .select("id_match, equipe")
                 .eq("id_joueur", value: uid.uuidString)
                 .execute()
@@ -78,7 +78,7 @@ struct MatchHistoryView: View {
             let matchIds = inscriptions.map { $0.id_match.uuidString }
             
             // 2. Matchs terminés
-            let matchsTermines: [Match] = try await supabase.database.from("matchs")
+            let matchsTermines: [Match] = try await supabase.from("matchs")
                 .select()
                 .in("id", values: matchIds)
                 .eq("statut", value: "termine")

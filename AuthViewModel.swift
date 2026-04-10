@@ -1,12 +1,15 @@
 //
 //  AuthViewModel.swift
-//  NexusSport
+//  NexusSport (GSB Vitality)
 //
 
 import Foundation
 import Supabase
 import Combine
 import UIKit
+
+// ⚠️ J'ai supprimé les structures AuthProfileUpdate et AuthProfileImageUpdate ici
+// car elles sont maintenant dans Models.swift.
 
 @MainActor
 class AuthViewModel: ObservableObject {
@@ -31,6 +34,9 @@ class AuthViewModel: ObservableObject {
         do {
             let response = try await supabase.auth.signIn(email: email, password: passe)
             self.currentUser = response.user
+            
+            // Enregistrer le token push en attente
+            AppDelegate.registerPendingToken()
         } catch {
             self.errorMessage = "Email ou mot de passe incorrect."
             print("Erreur connexion : \(error)")
@@ -62,6 +68,9 @@ class AuthViewModel: ObservableObject {
                 // On met à jour le niveau (que le Trigger ne connait pas)
                 await updateProfile(id: session.user.id, pseudo: pseudo, niveau: niveau)
                 
+                // Enregistrer le token push en attente
+                AppDelegate.registerPendingToken()
+                
             } else {
                 print("Vérification email requise.")
             }
@@ -77,9 +86,10 @@ class AuthViewModel: ObservableObject {
     // --- UPDATE PROFILE ---
     func updateProfile(id: UUID, pseudo: String, niveau: String) async {
         do {
+            // Utilise la structure définie dans Models.swift
             let updateData = AuthProfileUpdate(pseudo: pseudo, niveau: niveau)
             
-            try await supabase.database
+            try await supabase
                 .from("joueurs")
                 .update(updateData)
                 .eq("id", value: id.uuidString)
@@ -119,10 +129,10 @@ class AuthViewModel: ObservableObject {
             
             let urlString = publicURL.absoluteString
             
-            // 3. Update Database
+            // 3. Update Database (Utilise la structure de Models.swift)
             let imageUpdate = AuthProfileImageUpdate(avatar_url: urlString)
             
-            try await supabase.database
+            try await supabase
                 .from("joueurs")
                 .update(imageUpdate)
                 .eq("id", value: userId.uuidString)
@@ -139,17 +149,15 @@ class AuthViewModel: ObservableObject {
     }
     
     // --- SIGN OUT SÉCURISÉ ---
-    // Supprime le token avant de déconnecter pour ne plus recevoir de notifs
     func signOut() async {
         do {
-            // 1. Suppression du token de notification dans la BDD
+            // 1. Suppression du token de notification
             if let userId = currentUser?.id {
-                try? await supabase.database
+                _ = try? await supabase
                     .from("user_tokens")
                     .delete()
                     .eq("user_id", value: userId.uuidString)
                     .execute()
-                print("🧹 Token de notification supprimé (Clean logout).")
             }
 
             // 2. Déconnexion Supabase
@@ -166,12 +174,11 @@ class AuthViewModel: ObservableObject {
     }
     
     // --- DELETE ACCOUNT ---
-    // Utilise la fonction RPC sécurisée qui nettoie tout (matchs, amis, etc.)
     func deleteAccount() async {
         isLoading = true
         do {
             // 1. Appel serveur
-            try await supabase.database.rpc("delete_user").execute()
+            try await supabase.rpc("delete_user").execute()
             print("✅ Compte supprimé côté serveur.")
 
             // 2. Nettoyage local
@@ -187,14 +194,4 @@ class AuthViewModel: ObservableObject {
         }
         isLoading = false
     }
-}
-
-// --- STRUCTURES INTERNES ---
-struct AuthProfileUpdate: Encodable {
-    let pseudo: String
-    let niveau: String
-}
-
-struct AuthProfileImageUpdate: Encodable {
-    let avatar_url: String
 }

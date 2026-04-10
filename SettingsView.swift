@@ -122,9 +122,9 @@ struct SettingsView: View {
             .onAppear {
                 Task { await loadCurrentUser() }
             }
-            .onChange(of: selectedItem) { newItem in
+            .onChange(of: selectedItem) {
                 Task {
-                    if let data = try? await newItem?.loadTransferable(type: Data.self),
+                    if let data = try? await selectedItem?.loadTransferable(type: Data.self),
                        let uiImage = UIImage(data: data) {
                         self.selectedImage = uiImage
                     }
@@ -138,7 +138,7 @@ struct SettingsView: View {
     func loadCurrentUser() async {
         guard let id = authVM.currentUser?.id else { return }
         do {
-            let user: UserProfile = try await supabase.database.from("joueurs")
+            let user: UserProfile = try await supabase.from("joueurs")
                 .select().eq("id", value: id).single().execute().value
             
             await MainActor.run {

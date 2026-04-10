@@ -102,7 +102,7 @@ struct ChatView: View {
                     .id(msg.id)
                 }
                 .listStyle(.plain)
-                .onChange(of: messages) { _ in
+                .onChange(of: messages) {
                     if let lastId = messages.last?.id {
                         withAnimation { proxy.scrollTo(lastId, anchor: .bottom) }
                     }
@@ -164,11 +164,11 @@ struct ChatView: View {
         
         do {
             struct BlockEntry: Decodable { let blocked_id: UUID }
-            let blocks: [BlockEntry] = try await supabase.database.from("bloques")
+            let blocks: [BlockEntry] = try await supabase.from("bloques")
                 .select("blocked_id").eq("blocker_id", value: myId).execute().value
             self.blockedUserIDs = Set(blocks.map { $0.blocked_id })
             
-            self.messages = try await supabase.database.from("messages")
+            self.messages = try await supabase.from("messages")
                 .select("id, user_id, content, created_at, sender:joueurs(pseudo)")
                 .eq("match_id", value: matchId.uuidString)
                 .order("created_at", ascending: true)
@@ -207,7 +207,7 @@ struct ChatView: View {
             do {
                 // A. Insérer le message
                 print("📝 Insertion du message...")
-                try await supabase.database.from("messages")
+                try await supabase.from("messages")
                     .insert(MsgIn(match_id: matchId.uuidString, user_id: uid.uuidString, content: content))
                     .execute()
                 print("✅ Message inséré")
@@ -226,7 +226,7 @@ struct ChatView: View {
                                 }
                                 
                                 print("🔍 Récupération infos match...")
-                                let matchInfo: MatchInfo = try await supabase.database
+                                let matchInfo: MatchInfo = try await supabase
                                     .from("matchs")
                                     .select("lieu_nom, date_heure, sport:sports(nom_sport)")
                                     .eq("id", value: matchId.uuidString)
@@ -238,7 +238,7 @@ struct ChatView: View {
                                 // D. Récupérer le pseudo de l'expéditeur
                                 struct PseudoOnly: Decodable { let pseudo: String }
                                 print("🔍 Récupération pseudo...")
-                                let p: PseudoOnly = try await supabase.database
+                                let p: PseudoOnly = try await supabase
                                     .from("joueurs")
                                     .select("pseudo")
                                     .eq("id", value: uid.uuidString)
@@ -250,7 +250,7 @@ struct ChatView: View {
                                 // E. Récupérer les autres participants (SANS l'envoyeur)
                                 struct PartSimple: Decodable { let id_joueur: UUID }
                                 print("🔍 Récupération participants...")
-                                let others: [PartSimple] = try await supabase.database
+                                let others: [PartSimple] = try await supabase
                                     .from("inscriptions")
                                     .select("id_joueur")
                                     .eq("id_match", value: matchId.uuidString)
@@ -315,7 +315,7 @@ struct ChatView: View {
                     print("📥 Insertion des \(notifs.count) notifications en base...")
                     print("🔍 Première notification: \(notifs[0])")
                     
-                    try await supabase.database
+                    try await supabase
                         .from("notifications")
                         .insert(notifs)
                         .execute()
@@ -347,11 +347,11 @@ struct ChatView: View {
         guard let myId = authVM.currentUser?.id else { return }
         let reason = reportComment.isEmpty ? reportReason : "\(reportReason) - \(reportComment)"
         do {
-            try await supabase.database.from("signalements").insert(ReportIn(reporter_id: myId, reported_id: msg.user_id, message_id: msg.id, reason: reason)).execute()
+            try await supabase.from("signalements").insert(ReportIn(reporter_id: myId, reported_id: msg.user_id, message_id: msg.id, reason: reason)).execute()
             if blockAlso {
-                try await supabase.database.from("bloques").insert(BlockIn(blocker_id: myId, blocked_id: msg.user_id)).execute()
-                try? await supabase.database.from("amis").delete().eq("id_demandeur", value: myId.uuidString).eq("id_receveur", value: msg.user_id.uuidString).execute()
-                try? await supabase.database.from("amis").delete().eq("id_demandeur", value: msg.user_id.uuidString).eq("id_receveur", value: myId.uuidString).execute()
+                try await supabase.from("bloques").insert(BlockIn(blocker_id: myId, blocked_id: msg.user_id)).execute()
+                _ = try? await supabase.from("amis").delete().eq("id_demandeur", value: myId.uuidString).eq("id_receveur", value: msg.user_id.uuidString).execute()
+                _ = try? await supabase.from("amis").delete().eq("id_demandeur", value: msg.user_id.uuidString).eq("id_receveur", value: myId.uuidString).execute()
             }
             messageToReport = nil
             await load()
@@ -360,7 +360,7 @@ struct ChatView: View {
     
     func unblockUser(userId: UUID) async {
         guard let myId = authVM.currentUser?.id else { return }
-        try? await supabase.database.from("bloques").delete().eq("blocker_id", value: myId.uuidString).eq("blocked_id", value: userId.uuidString).execute()
+        _ = try? await supabase.from("bloques").delete().eq("blocker_id", value: myId.uuidString).eq("blocked_id", value: userId.uuidString).execute()
         await load()
     }
     

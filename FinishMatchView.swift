@@ -119,7 +119,7 @@ struct FinishMatchView: View {
         
         do {
             // 1. Récupération des inscrits
-            let inscriptions: [Participant] = try await supabase.database.from("inscriptions")
+            let inscriptions: [Participant] = try await supabase.from("inscriptions")
                 .select("id, statut, id_joueur, equipe, joueurs!inner(points_total, pseudo)")
                 .eq("id_match", value: match.id.uuidString)
                 .execute()
@@ -134,7 +134,7 @@ struct FinishMatchView: View {
             for participant in inscriptions {
                 
                 // Récupérer le profil
-                let profil: UserProfile = try await supabase.database.from("joueurs")
+                let profil: UserProfile = try await supabase.from("joueurs")
                     .select()
                     .eq("id", value: participant.id_joueur.uuidString)
                     .single()
@@ -153,7 +153,7 @@ struct FinishMatchView: View {
                 // Mise à jour Joueur
                 let updateData = PointsUpdate(points_total: nouveauxPoints)
                 
-                try await supabase.database.from("joueurs")
+                try await supabase.from("joueurs")
                     .update(updateData)
                     .eq("id", value: participant.id_joueur.uuidString)
                     .execute()
@@ -162,10 +162,27 @@ struct FinishMatchView: View {
             // 4. Mettre à jour le Match
             let matchUpdate = MatchResultUpdate(score_a: scoreA, score_b: scoreB, statut: "termine")
             
-            try await supabase.database.from("matchs")
+            try await supabase.from("matchs")
                 .update(matchUpdate)
                 .eq("id", value: match.id.uuidString)
                 .execute()
+            
+            // 5. Notifier tous les participants que le match est terminé
+            let titleEvent = match.titre ?? match.lieu_nom
+            let scoreText = "\(scoreA) - \(scoreB)"
+            struct NotifIn: Encodable { let user_id: UUID; let type: String; let title: String; let message: String; let related_id: UUID }
+            for participant in inscriptions {
+                let teamLabel = participant.equipe == winnerTeam ? "Victoire" : (winnerTeam == 0 ? "Match nul" : "Défaite")
+                let pts = participant.equipe == winnerTeam ? pointsVictoire : (winnerTeam == 0 ? pointsNul : pointsDefaite)
+                let notif = NotifIn(
+                    user_id: participant.id_joueur,
+                    type: Constants.NotificationType.matchFinished,
+                    title: "Match terminé",
+                    message: "\(titleEvent) : \(scoreText) — \(teamLabel) (+\(pts) pts)",
+                    related_id: match.id
+                )
+                _ = try? await supabase.from("notifications").insert(notif).execute()
+            }
             
             isProcessing = false
             

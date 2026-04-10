@@ -33,7 +33,7 @@ class SocialViewModel: ObservableObject {
                 let id_receveur: UUID
             }
             
-            let relations: [Relation] = try await supabase.database.from("amis")
+            let relations: [Relation] = try await supabase.from("amis")
                 .select("id_demandeur, id_receveur")
                 .eq("statut", value: "valide")
                 .or("id_demandeur.eq.\(myId),id_receveur.eq.\(myId)")
@@ -52,7 +52,7 @@ class SocialViewModel: ObservableObject {
             
             // 3. Récupérer les infos complètes des amis
             let idsString = friendIDs.map { $0.uuidString }
-            let friends: [FriendUser] = try await supabase.database.from("joueurs")
+            let friends: [FriendUser] = try await supabase.from("joueurs")
                 .select("id, pseudo, avatar_url, niveau")
                 .in("id", values: idsString)
                 .execute()

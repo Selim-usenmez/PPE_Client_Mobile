@@ -15,7 +15,7 @@ struct NetworkView: View {
             VStack {
                 TextField("Rechercher un joueur...", text: $searchText)
                     .textFieldStyle(.roundedBorder).padding()
-                    .onChange(of: searchText) { val in if val.count > 2 { Task { await search() } } }
+                    .onChange(of: searchText) { if searchText.count > 2 { Task { await search() } } }
                 
                 List(searchResults) { user in
                     HStack {
@@ -38,9 +38,9 @@ struct NetworkView: View {
     func search() async {
         do {
             let myId = authVM.currentUser?.id.uuidString ?? ""
-            searchResults = try await supabase.database.from("joueurs")
+            searchResults = try await supabase.from("joueurs")
                 .select("id, pseudo, avatar_url")
-                .ilike("pseudo", value: "\(searchText)%")
+                .ilike("pseudo", pattern: "\(searchText)%")
                 .neq("id", value: myId)
                 .execute().value
         } catch { print(error) }
@@ -51,15 +51,15 @@ struct NetworkView: View {
         do {
             // 1. Créer Amitié
             struct AmiIn: Encodable { let id_demandeur: String; let id_receveur: String; let statut: String }
-            try await supabase.database.from("amis").insert(AmiIn(id_demandeur: myId.uuidString, id_receveur: userId.uuidString, statut: "attente")).execute()
+            try await supabase.from("amis").insert(AmiIn(id_demandeur: myId.uuidString, id_receveur: userId.uuidString, statut: "attente")).execute()
             
             // 2. Récupérer Pseudo
             struct PseudoOnly: Decodable { let pseudo: String }
-            let p: PseudoOnly = try await supabase.database.from("joueurs").select("pseudo").eq("id", value: myId.uuidString).single().execute().value
+            let p: PseudoOnly = try await supabase.from("joueurs").select("pseudo").eq("id", value: myId.uuidString).single().execute().value
             
             // 3. Notif
             struct NotifIn: Encodable { let user_id: UUID; let type: String; let title: String; let message: String; let related_id: UUID }
-            try await supabase.database.from("notifications").insert(NotifIn(user_id: userId, type: "friend_request", title: "Demande d'ami", message: "\(p.pseudo) t'ajoute.", related_id: myId)).execute()
+            try await supabase.from("notifications").insert(NotifIn(user_id: userId, type: "friend_request", title: "Demande d'ami", message: "\(p.pseudo) t'ajoute.", related_id: myId)).execute()
             
             sentIDs.insert(userId)
             infoMessage = "Demande envoyée !"
